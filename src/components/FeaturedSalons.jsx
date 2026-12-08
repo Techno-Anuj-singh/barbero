@@ -116,7 +116,8 @@ function FeaturedSalons() {
                     ? Math.min(...salon.services.map((service) => service.price))
                     : 0
                 }
-                image={salon.image}
+                image={salon.images?.[0]}
+                images={salon.images || []}
                 services={salon.services || []}
               />
             ))}

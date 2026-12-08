@@ -70,15 +70,25 @@ function Navbar() {
   const isHomePage = location.pathname === '/'
 
   const navLinks = [
-  ...NAV_LINKS.filter((link) => link.name !== 'Dashboard'),
+  { name: 'Home', path: '/' },
+
   ...(userRole === 'barber'
     ? [
+        { name: 'About', path: '/about' },
         { name: 'Dashboard', path: '/salon-dashboard' },
         { name: 'Create Salon', path: '/salon-registration' },
       ]
     : userRole === 'customer'
-      ? [{ name: 'Dashboard', path: '/dashboard' }]
-      : [{ name: 'Dashboard', path: '/dashboard' }]),
+      ? [
+          { name: 'Explore Salons', path: '/explore' },
+          { name: 'About', path: '/about' },
+          { name: 'My Appointments', path: '/my-appointments' },
+          { name: 'Dashboard', path: '/dashboard' },
+        ]
+      : [
+          { name: 'Explore Salons', path: '/explore' },
+          { name: 'About', path: '/about' },
+        ]),
 ]
 
   // Dynamic mobile drawer position
@@ -409,27 +419,27 @@ useEffect(() => {
               )}
             </div>
 
-            {/* LOGIN / PROFILE */}
-            {hasLinkedAccount ? (
-              <Link
-                to="/dashboard"
-                className="hidden sm:inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 hover:shadow-lg hover:shadow-orange-500/20"
-              >
-                <User size={15} />
-                My Profile
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                className={`hidden sm:inline-flex items-center gap-2 px-4 lg:px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg ${isHomePage
-                  ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-orange-500/20'
-                  : 'bg-gray-950 hover:bg-orange-500 text-white'
-                  }`}
-              >
-                <User size={15} />
-                Login
-              </Link>
-            )}
+              {/* LOGIN / PROFILE */}
+{hasLinkedAccount ? (
+  <Link
+    to="/profile"
+    className="hidden sm:inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 hover:shadow-lg hover:shadow-orange-500/20"
+  >
+    <User size={15} />
+    My Profile
+  </Link>
+) : (
+  <Link
+    to="/login"
+    className={`hidden sm:inline-flex items-center gap-2 px-4 lg:px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg ${isHomePage
+      ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-orange-500/20'
+      : 'bg-gray-950 hover:bg-orange-500 text-white'
+    }`}
+  >
+    <User size={15} />
+    Login
+  </Link>
+)}
 
             {/* MOBILE MENU BUTTON */}
             <button
@@ -549,7 +559,7 @@ useEffect(() => {
               <div className="pt-6 mt-8 border-t border-gray-500/20 space-y-3">
                 {hasLinkedAccount ? (
                   <Link
-                    to="/dashboard"
+                    to="/profile"
                     onClick={() => setMenuOpen(false)}
                     className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-4 rounded-xl text-sm transition"
                   >

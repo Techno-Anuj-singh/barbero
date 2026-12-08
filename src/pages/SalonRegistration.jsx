@@ -1,7 +1,13 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2, Scissors } from 'lucide-react'
+import {
+  Plus,
+  Trash2,
+  Scissors,
+  ImagePlus,
+  X,
+} from 'lucide-react'
 import API from '../api/axios'
 
 function SalonRegistration() {
@@ -9,6 +15,8 @@ function SalonRegistration() {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [selectedImages, setSelectedImages] = useState([])
+  const [imagePreviews, setImagePreviews] = useState([])
 
   const [form, setForm] = useState({
     name: '',
@@ -21,11 +29,57 @@ function SalonRegistration() {
     ],
   })
 
+  useEffect(() => {
+    const previews = selectedImages.map((file) =>
+      URL.createObjectURL(file)
+    )
+
+    setImagePreviews(previews)
+
+    return () => {
+      previews.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [selectedImages])
+
   const handleChange = (e) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value,
     })
+  }
+
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files)
+    e.target.value = ''
+
+    if (selectedImages.length + files.length > 5) {
+      setError('You can upload a maximum of 5 photos.')
+      return
+    }
+
+    const validFiles = files.every((file) => {
+      const validType = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ].includes(file.type)
+
+      return validType && file.size <= 5 * 1024 * 1024
+    })
+
+    if (!validFiles) {
+      setError('Use JPG, PNG, or WEBP images under 5 MB each.')
+      return
+    }
+
+    setError('')
+    setSelectedImages((prev) => [...prev, ...files])
+  }
+
+  const removeImage = (index) => {
+    setSelectedImages((prev) =>
+      prev.filter((_, i) => i !== index)
+    )
   }
 
   const handleServiceChange = (index, field, value) => {
@@ -77,14 +131,30 @@ function SalonRegistration() {
     try {
       setLoading(true)
 
-      await API.post('/salons', {
-        ...form,
-        services: form.services.map((service) => ({
-          name: service.name.trim(),
-          price: Number(service.price),
-          duration: Number(service.duration),
-        })),
+      const formData = new FormData()
+
+      formData.append('name', form.name)
+      formData.append('description', form.description)
+      formData.append('address', form.address)
+      formData.append('city', form.city)
+      formData.append('phone', form.phone)
+
+      formData.append(
+        'services',
+        JSON.stringify(
+          form.services.map((service) => ({
+            name: service.name.trim(),
+            price: Number(service.price),
+            duration: Number(service.duration),
+          }))
+        )
+      )
+
+      selectedImages.forEach((image) => {
+        formData.append('images', image)
       })
+
+      await API.post('/salons', formData)
 
       navigate('/salon-dashboard', { replace: true })
     } catch (err) {
@@ -172,6 +242,69 @@ function SalonRegistration() {
             </div>
           </div>
 
+          {/* Salon Photos */}
+          <div className="border-t border-gray-100 pt-6">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Salon Photos
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Upload up to 5 photos of your salon (JPG, PNG, WEBP).
+            </p>
+
+            <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 transition hover:border-gray-900 hover:bg-gray-100">
+              <ImagePlus size={32} className="text-gray-500" />
+
+              <span className="mt-3 font-medium text-gray-800">
+                Choose Salon Photos
+              </span>
+
+              <span className="mt-1 text-xs text-gray-500">
+                Maximum 5 photos · 5 MB each
+              </span>
+
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={handleImageChange}
+                className="hidden"
+                disabled={selectedImages.length >= 5}
+              />
+            </label>
+
+            {imagePreviews.length > 0 && (
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {imagePreviews.map((preview, index) => (
+                  <div
+                    key={preview}
+                    className="group relative overflow-hidden rounded-xl border border-gray-200"
+                  >
+                    <img
+                      src={preview}
+                      alt={`Salon preview ${index + 1}`}
+                      className="h-36 w-full object-cover"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="absolute right-2 top-2 rounded-full bg-white p-2 text-red-500 shadow hover:bg-red-50"
+                      aria-label={`Remove photo ${index + 1}`}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="mt-2 text-xs text-gray-500">
+              {selectedImages.length} of 5 photos selected
+            </p>
+          </div>
+
+          {/* Services */}
           <div className="border-t border-gray-100 pt-6">
             <div className="mb-4 flex items-center justify-between">
               <div>

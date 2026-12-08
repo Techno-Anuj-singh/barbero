@@ -10,10 +10,13 @@ import {
 } from 'lucide-react'
 import { isFavoriteSalon, toggleFavoriteSalon } from '../utils/favorites'
 
-function SalonCard({ id, name, location, rating, price, image, services = [] }) {
+function SalonCard({ id, name, location, rating, price, image, images = [], services = [] }) {
   const navigate = useNavigate()
   const [imageError, setImageError] = useState(false)
   const [isFavorite, setIsFavorite] = useState(() => isFavoriteSalon(id))
+  useEffect(() => {
+    setImageError(false)
+  }, [image, id])
 
   const fallbackImage =
     'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800'
@@ -51,7 +54,7 @@ function SalonCard({ id, name, location, rating, price, image, services = [] }) 
       <div>
         <div className="h-52 overflow-hidden relative bg-gray-100">
           <img
-            src={imageError || !image ? fallbackImage : image}
+            src={imageError ? fallbackImage : (images[0] || image || fallbackImage)}
             alt={`${name} salon`}
             onError={() => setImageError(true)}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

@@ -11,7 +11,7 @@ router.post('/', protect, authorize('customer'), async (req, res) => {
   try {
     const {
       salon,
-      serviceName,
+      serviceNames,
       appointmentDate,
       appointmentTime,
     } = req.body
@@ -22,7 +22,12 @@ router.post('/', protect, authorize('customer'), async (req, res) => {
 
     if (
       !salon ||
-      !serviceName ||
+      !Array.isArray(serviceNames) ||
+      serviceNames.length === 0 ||
+      serviceNames.some(
+        (name) => typeof name !== 'string' || !name.trim()
+      ) ||
+      new Set(serviceNames).size !== serviceNames.length ||
       !appointmentDate ||
       !appointmentTime ||
       !customerName ||
@@ -42,15 +47,30 @@ router.post('/', protect, authorize('customer'), async (req, res) => {
       })
     }
 
-    const selectedService = salonData.services.find(
-      (item) => item.name === serviceName
-    )
+    const selectedServices = salonData.services.filter(
+  (item) => serviceNames.includes(item.name)
+)
 
-    if (!selectedService) {
-      return res.status(400).json({
-        message: 'Invalid service selected',
-      })
-    }
+if (
+  selectedServices.length !== serviceNames.length ||
+  selectedServices.some(
+    (item) => !Number.isFinite(item.price) || !Number.isFinite(item.duration)
+  )
+) {
+  return res.status(400).json({
+    message: 'One or more selected services are invalid',
+  })
+}
+
+const totalPrice = selectedServices.reduce(
+  (total, item) => total + item.price,
+  0
+)
+
+const totalDuration = selectedServices.reduce(
+  (total, item) => total + item.duration,
+  0
+)
 
     const existingAppointment = await Appointment.findOne({
       salon,
@@ -66,15 +86,21 @@ router.post('/', protect, authorize('customer'), async (req, res) => {
     }
 
     const appointment = await Appointment.create({
-      salon,
-      serviceName,
-      price: selectedService.price,
-      appointmentDate,
-      appointmentTime,
-      customerName,
-      phone,
-      email,
-    })
+  salon,
+  services: selectedServices.map((item) => ({
+    name: item.name,
+    price: item.price,
+    duration: item.duration,
+  })),
+  serviceName: selectedServices.map((item) => item.name).join(', '),
+  price: totalPrice,
+  totalDuration,
+  appointmentDate,
+  appointmentTime,
+  customerName,
+  phone,
+  email,
+})
 
     res.status(201).json({
       message: 'Appointment booked successfully!',
@@ -170,25 +196,30 @@ router.patch(
 })
 
 // Get appointments for the logged-in barber's salon
+
 router.get(
   '/salon-appointments',
   protect,
   authorize('barber'),
   async (req, res) => {
     try {
-      const salon = await Salon.findOne({
+      const salons = await Salon.find({
         owner: req.user._id,
-      })
+      }).select('_id')
 
-      if (!salon) {
-        return res.status(404).json({
-          message: 'Salon not found',
+      const salonIds = salons.map((salon) => salon._id)
+
+      if (salonIds.length === 0) {
+        return res.status(200).json({
+          count: 0,
+          appointments: [],
         })
       }
 
       const appointments = await Appointment.find({
-        salon: salon._id,
+        salon: { $in: salonIds },
       })
+        .populate('salon', 'name address city')
         .sort({
           appointmentDate: 1,
           appointmentTime: 1,
@@ -209,7 +240,9 @@ router.get(
   }
 )
 
+
 // Confirm or reject an appointment
+
 router.patch(
   '/:id/status',
   protect,
@@ -224,20 +257,16 @@ router.patch(
         })
       }
 
-      const salon = await Salon.findOne({
+      const salons = await Salon.find({
         owner: req.user._id,
-      })
+      }).select('_id')
 
-      if (!salon) {
-        return res.status(404).json({
-          message: 'Salon not found',
-        })
-      }
+      const salonIds = salons.map((salon) => salon._id)
 
       const appointment = await Appointment.findOneAndUpdate(
         {
           _id: req.params.id,
-          salon: salon._id,
+          salon: { $in: salonIds },
           status: 'Pending',
           slotActive: true,
         },
@@ -253,7 +282,7 @@ router.patch(
 
       if (!appointment) {
         return res.status(404).json({
-          message: 'Pending appointment not found',
+          message: 'Pending appointment not found or you do not own this salon',
         })
       }
 
@@ -271,6 +300,7 @@ router.patch(
     }
   }
 )
+
 
 // Get booked slots for a salon on a selected date
 router.get('/booked-slots', async (req, res) => {

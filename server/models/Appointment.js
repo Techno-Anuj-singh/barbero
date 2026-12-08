@@ -8,14 +8,34 @@ const appointmentSchema = new mongoose.Schema(
       ref: 'Salon',
       required: true,
     },
-    serviceName: {
-      type: String,
-      required: true,
+    services: [
+     {
+      name: {
+       type: String,
+        required: true,
+     },
+      price: {
+        type: Number,
+        required: true,
+     },
+     duration: {
+        type: Number,
+        required: true,
+     },
     },
-    price: {
-      type: Number,
-      required: true,
-    },
+   ],
+   serviceName: {
+     type: String,
+     required: true,
+   },
+   price: {
+     type: Number,
+     required: true,
+   },
+   totalDuration: {
+   type: Number,
+   default: 0,
+   },
     appointmentDate: {
       type: String,
       required: true,

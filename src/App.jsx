@@ -23,6 +23,8 @@ import About from './pages/About'
 import NotFound from './pages/NotFound'
 import SalonDashboard from './pages/SalonDashboard'
 import SalonRegistration from './pages/SalonRegistration'
+import Profile from './pages/Profile'
+import AccountSettings from './pages/AccountSettings'
 
 // Homepage sections
 function Home() {
@@ -74,8 +76,8 @@ function ProtectedRoute({ children, allowedRole }) {
     return <Navigate to="/login" replace />
   }
 
-  if (user.role !== allowedRole) {
-    return <Navigate to="/login" replace />
+  if (allowedRole && user.role !== allowedRole) {
+  return <Navigate to="/login" replace />
   }
 
   return children
@@ -131,12 +133,20 @@ function App() {
         />
 
         <Route
-          path="/profile"
+         path="/profile"
           element={
-            <ProtectedRoute allowedRole="customer">
-              <CustomerDashboard />
-            </ProtectedRoute>
-          }
+           <ProtectedRoute>
+             <Profile />
+           </ProtectedRoute>
+         }
+        />
+        <Route
+         path="/account-settings"
+         element={
+          <ProtectedRoute>
+           <AccountSettings />
+          </ProtectedRoute>
+         }
         />
 
         <Route path="*" element={<NotFound />} />
