@@ -88,16 +88,55 @@ function MyAppointments() {
     }
   }
 
-  // Filter appointments for tabs
-  const filteredAppointments = appointments.filter((app) => {
-    if (activeTab === 'ACTIVE') {
-      return app.status === 'Confirmed' || app.status === 'Pending'
-    }
-    if (activeTab === 'CANCELLED') {
-      return app.status === 'Cancelled' || app.status === 'Rejected'
-    }
-    return true
-  })
+  
+// Sort appointments by status and appointment date
+const sortedAppointments = [...appointments].sort((a, b) => {
+  const cancelledA = ['Cancelled', 'Rejected'].includes(a.status)
+  const cancelledB = ['Cancelled', 'Rejected'].includes(b.status)
+
+  // Cancelled and rejected appointments always go to the bottom
+  if (cancelledA !== cancelledB) {
+    return cancelledA ? 1 : -1
+  }
+
+  const dateA = new Date(`${a.appointmentDate} ${a.appointmentTime}`)
+  const dateB = new Date(`${b.appointmentDate} ${b.appointmentTime}`)
+  const now = new Date()
+
+  const pastA = dateA < now
+  const pastB = dateB < now
+
+  // Upcoming appointments before past appointments
+  if (!cancelledA && pastA !== pastB) {
+    return pastA ? 1 : -1
+  }
+
+  // Pending appointments before confirmed appointments
+  if (!cancelledA && a.status !== b.status) {
+    if (a.status === 'Pending') return -1
+    if (b.status === 'Pending') return 1
+  }
+
+  // Upcoming: nearest appointment first
+  // Past/cancelled: most recent appointment first
+  return pastA || cancelledA
+    ? dateB - dateA
+    : dateA - dateB
+})
+
+// Filter sorted appointments for tabs
+const filteredAppointments = sortedAppointments.filter((app) => {
+  if (activeTab === 'ACTIVE') {
+    return app.status === 'Confirmed' || app.status === 'Pending'
+  }
+
+  if (activeTab === 'CANCELLED') {
+    return app.status === 'Cancelled' || app.status === 'Rejected'
+  }
+
+  return true
+})
+
 
   const activeCount = appointments.filter(
     (a) => a.status === 'Confirmed' || a.status === 'Pending'
